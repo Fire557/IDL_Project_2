@@ -279,7 +279,7 @@ def prepare_images(records: list[dict], splits: dict[str, list[dict]]) -> dict:
         rows = [r for r in manifest if str(Path(r["path"])).split("/")[-3] == split]
         # Explicit split path selection avoids relying on filename ordering.
         rows = []
-        for p in (IMAGE_OUT / split).rglob("*.jpg"):
+        for p in (IMAGE_OUT / "enhanced_images" / split).rglob("*.jpg"):
             source = next((r for r in manifest if r["path"] == str(p.resolve())), None)
             if source:
                 rows.append(source)
