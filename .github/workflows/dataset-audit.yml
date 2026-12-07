@@ -34,11 +34,19 @@ jobs:
       - name: Run read-only dataset audit
         run: python dataset_tools/audit_dataset.py
 
+      - name: Prepare cleaned splits and training-only augmentation
+        run: python dataset_tools/prepare_dataset.py
+
       - name: Upload audit reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: mind-dataset-audit
-          path: dataset_tools/reports/
+          path: |
+            dataset_tools/reports/
+            dataset_tools/prepared/
+            audio_model/processed_data/*.npy
+            audio_model/processed_data/scaler.pkl
+            image_model/processed_data/*.csv
           if-no-files-found: warn
           retention-days: 30
