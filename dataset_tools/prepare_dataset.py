@@ -248,6 +248,10 @@ def prepare_audio(records: list[dict], splits: dict[str, list[dict]]) -> dict:
         ).astype(np.float32)
         np.save(AUDIO_OUT / f"X_{split}.npy", X[split])
         np.save(AUDIO_OUT / f"y_{split}.npy", y[split])
+        # Keep the legacy trainer's expected val filenames.
+        if split == "validation":
+            np.save(AUDIO_OUT / "X_val.npy", X[split])
+            np.save(AUDIO_OUT / "y_val.npy", y[split])
     joblib.dump(scaler, AUDIO_OUT / "scaler.pkl")
     write_csv(AUDIO_OUT / "manifest.csv", manifest)
     return {
