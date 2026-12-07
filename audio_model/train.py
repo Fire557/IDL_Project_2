@@ -69,6 +69,15 @@ def main():
         str(best_path), monitor="val_loss", save_best_only=True, verbose=1
     )
 
+    # Balance both classes so the minority class is not ignored during training.
+    class_counts = np.bincount(y_train.astype(int), minlength=2)
+    if np.any(class_counts == 0):
+        raise ValueError(f"Both classes are required; found counts: {class_counts.tolist()}")
+    class_weights = {
+        cls: float(len(y_train) / (2.0 * class_counts[cls])) for cls in (0, 1)
+    }
+    print("Class weights:", class_weights)
+
     history = model.fit(
         X_train,
         y_train,
@@ -76,6 +85,7 @@ def main():
         epochs=EPOCHS,
         batch_size=BATCH_SIZE,
         callbacks=[early_stopping, reduce_lr, checkpoint],
+        class_weight=class_weights,
         verbose=1,
     )
 
