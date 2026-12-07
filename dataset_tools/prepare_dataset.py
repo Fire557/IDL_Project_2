@@ -141,7 +141,9 @@ def split_records(records: list[dict]) -> dict[str, list[dict]]:
 
 def write_csv(path: Path, rows: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    fields = ["path", "label", "class_folder", "source_path", "sha256"]
+    fields = sorted({key for row in rows for key in row})
+    if not fields:
+        fields = ["path", "label", "class_folder", "source_path", "sha256"]
     with path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fields)
         writer.writeheader()
