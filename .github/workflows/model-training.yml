@@ -78,6 +78,7 @@ jobs:
             image_model/saved_model/
             dataset_tools/prepared/preparation_summary.json
             audio_model/processed_data/*.npy
+            audio_model/processed_data/scaler.pkl
             image_model/processed_data/*.csv
           if-no-files-found: warn
           retention-days: 30
