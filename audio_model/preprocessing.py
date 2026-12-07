@@ -21,8 +21,8 @@ RANDOM_STATE = 42
 
 # Label 0 = Need_to_attend; label 1 = Not_Need_to_Attend
 CLASS_MAPPING = {
-    "need_to_attend_1038": 0,
-    "not_need_to_attend_550": 1,
+    "Need_to_attend_1038": 0,
+    "Not_Need_to_Attend_550": 1,
 }
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
