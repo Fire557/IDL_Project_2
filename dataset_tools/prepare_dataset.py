@@ -33,6 +33,8 @@ from sklearn.preprocessing import StandardScaler
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dataset_tools" / "prepared"
+AUDIO_OUT = ROOT / "audio_model" / "processed_data"
+IMAGE_OUT = ROOT / "image_model" / "processed_data"
 SEED = 42
 SR = 16000
 DURATION = 8
@@ -242,10 +244,10 @@ def prepare_audio(records: list[dict], splits: dict[str, list[dict]]) -> dict:
         X[split] = scaler.transform(X[split].reshape(-1, dims)).reshape(
             count, steps, dims
         ).astype(np.float32)
-        np.save(OUT / "audio" / f"X_{split}.npy", X[split])
-        np.save(OUT / "audio" / f"y_{split}.npy", y[split])
-    joblib.dump(scaler, OUT / "audio" / "scaler.pkl")
-    write_csv(OUT / "audio" / "manifest.csv", manifest)
+        np.save(AUDIO_OUT / f"X_{split}.npy", X[split])
+        np.save(AUDIO_OUT / f"y_{split}.npy", y[split])
+    joblib.dump(scaler, AUDIO_OUT / "scaler.pkl")
+    write_csv(AUDIO_OUT / "manifest.csv", manifest)
     return {
         split: {
             "samples": int(len(y[split])),
@@ -261,7 +263,7 @@ def prepare_images(records: list[dict], splits: dict[str, list[dict]]) -> dict:
     for split, rows in splits.items():
         for index, row in enumerate(rows):
             image = enhance_texture(validate_image(row["source"]))
-            out_dir = OUT / "image" / split / row["class_folder"]
+            out_dir = IMAGE_OUT / "enhanced_images" / split / row["class_folder"]
             out_dir.mkdir(parents=True, exist_ok=True)
             out_path = out_dir / f"{row['sha256'][:16]}_{index:05d}.jpg"
             if not cv2.imwrite(str(out_path), image):
@@ -277,11 +279,22 @@ def prepare_images(records: list[dict], splits: dict[str, list[dict]]) -> dict:
         rows = [r for r in manifest if str(Path(r["path"])).split("/")[-3] == split]
         # Explicit split path selection avoids relying on filename ordering.
         rows = []
-        for p in (OUT / "image" / split).rglob("*.jpg"):
+        for p in (IMAGE_OUT / split).rglob("*.jpg"):
             source = next((r for r in manifest if r["path"] == str(p.resolve())), None)
             if source:
                 rows.append(source)
-        write_csv(OUT / "image" / f"{split}.csv", rows)
+        with (IMAGE_OUT / f"{split}.csv").open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(
+                handle, fieldnames=["image_path", "label", "class_name", "source_path"]
+            )
+            writer.writeheader()
+            writer.writerows([{
+                "image_path": row["path"],
+                "label": row["label"],
+                "class_name": row["class_folder"],
+                "source_path": row["source_path"],
+            } for row in rows])
+
     return {
         split: sum(1 for r in manifest if f"/{split}/" in r["path"])
         for split in ("train", "validation", "test")
@@ -292,6 +305,8 @@ def main() -> None:
     random.seed(SEED)
     np.random.seed(SEED)
     OUT.mkdir(parents=True, exist_ok=True)
+    AUDIO_OUT.mkdir(parents=True, exist_ok=True)
+    IMAGE_OUT.mkdir(parents=True, exist_ok=True)
     summary = {
         "seed": SEED,
         "note": (
