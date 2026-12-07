@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IDL Project | Combined Audio & Image Analysis</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="hero">
+    <div class="eyebrow">IDL PROJECT</div>
+    <h1>Combined Audio &amp; Image Analysis</h1>
+    <p>Upload both files. The website will run both models and show both results together.</p>
+    <div class="threshold">Initial confidence threshold <strong>{{ "%.0f"|format(threshold) }}%</strong></div>
+  </header>
+
+  <main class="container">
+    {% if error %}
+      <section class="notice error" role="alert">
+        <strong>Could not complete analysis</strong>
+        <p>{{ error }}</p>
+      </section>
+    {% endif %}
+
+    <section class="card upload-card">
+      <h2>Upload both files</h2>
+      <p class="muted">Both fields are required. Analysis starts only after you submit both files.</p>
+      <form action="{{ url_for('predict_both') }}" method="post" enctype="multipart/form-data">
+        <div class="field">
+          <label for="audio_file">1. Audio recording</label>
+          <input id="audio_file" name="audio_file" type="file" accept=".wav,.mp3,.flac,.ogg,.m4a,audio/*" required>
+          <p class="small">WAV, MP3, FLAC, OGG or M4A · Max 25 MB per request</p>
+        </div>
+        <div class="field">
+          <label for="image_file">2. Infant-face image</label>
+          <input id="image_file" name="image_file" type="file" accept=".jpg,.jpeg,.png,.bmp,.webp,image/*" required>
+          <p class="small">JPG, JPEG, PNG, BMP or WEBP</p>
+        </div>
+        <button type="submit">Analyze audio + image</button>
+      </form>
+    </section>
+
+    {% if audio_result and image_result %}
+      <section class="results-heading">
+        <h2>Analysis results</h2>
+        <p>Each model processes its own file independently. The two predictions are shown together.</p>
+      </section>
+      <div class="results-grid">
+        <section class="result-card {{ 'confident' if audio_result.confident else 'uncertain' }}">
+          <div class="result-top">
+            <span class="status">{{ audio_result.status }}</span>
+            <span class="confidence">{{ "%.1f"|format(audio_result.confidence) }}%</span>
+          </div>
+          <div class="result-type">AUDIO MODEL</div>
+          <h3>{{ audio_result.label }}</h3>
+          <p>{{ audio_result.description }}</p>
+          <div class="meter"><span style="width: {{ [audio_result.confidence, 100]|min }}%"></span></div>
+          <p class="small">Threshold: {{ "%.0f"|format(audio_result.threshold) }}%.</p>
+        </section>
+        <section class="result-card {{ 'confident' if image_result.confident else 'uncertain' }}">
+          <div class="result-top">
+            <span class="status">{{ image_result.status }}</span>
+            <span class="confidence">{{ "%.1f"|format(image_result.confidence) }}%</span>
+          </div>
+          <div class="result-type">IMAGE MODEL</div>
+          <h3>{{ image_result.label }}</h3>
+          <p>{{ image_result.description }}</p>
+          <div class="meter"><span style="width: {{ [image_result.confidence, 100]|min }}%"></span></div>
+          <p class="small">Threshold: {{ "%.0f"|format(image_result.threshold) }}%.</p>
+        </section>
+      </div>
+      <section class="notice caution">
+        <strong>Interpret results carefully</strong>
+        <p>“Above threshold” means the model's class confidence reached the configured threshold; it does not guarantee correctness. The image model classifies sad versus happy/normal expression labels. Facial expression alone cannot determine an infant's actual care needs.</p>
+      </section>
+    {% endif %}
+
+    <section class="notice caution">
+      <strong>Important limitation</strong>
+      <p>This is an experimental classifier, not a medical, emergency, or child-care decision system. Do not use model predictions to decide whether an infant needs real-world care.</p>
+    </section>
+    <footer>Local demo · Both uploads are required · Temporary uploaded files are deleted after processing.</footer>
+  </main>
+</body>
+</html>
