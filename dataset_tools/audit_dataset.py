@@ -62,14 +62,12 @@ def validate_audio(path: Path) -> tuple[bool, str]:
 
 def validate_image(path: Path) -> tuple[bool, str]:
     try:
-        from PIL import Image
-        with Image.open(path) as image:
-            image.verify()
-        # Reopen and force pixel decode; verify() alone checks structure only.
-        with Image.open(path) as image:
-            image.load()
-            if image.width <= 0 or image.height <= 0:
-                return False, "empty_image_dimensions"
+        import cv2
+        image = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
+        if image is None or image.size == 0:
+            return False, "image_decode_failed_opencv"
+        if image.shape[0] <= 0 or image.shape[1] <= 0:
+            return False, "empty_image_dimensions"
         return True, ""
     except Exception as error:
         return False, f"image_decode_failed: {type(error).__name__}: {error}"
